@@ -1,0 +1,8 @@
+services:
+  wavepdf:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - MAX_UPLOAD_MB=50
+    restart: unless-stopped

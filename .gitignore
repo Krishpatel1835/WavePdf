@@ -36,6 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# ide / editor
+.idea/
+.vscode/
+*.swp
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

@@ -1,36 +1,103 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# WavePDF
 
-## Getting Started
+A fast, free, privacy-first PDF & Office toolkit. No accounts, no watermarks, no waiting.
 
-First, run the development server:
+- **Images → PDF** — drag in PNG/JPG/WebP and combine them
+- **Merge PDF** — combine multiple PDFs, optional uniform page size
+- **Split PDF** — extract pages, split ranges, or one PDF per page
+- **Word → PDF** / **Excel → PDF** — full-fidelity rendering (LibreOffice)
+- **PDF → Word** — editable `.docx` with layout preserved
+- **PDF → Excel** — tables extracted into `.xlsx`
+
+All files are processed in memory, converted fresh per request, and deleted shortly after — nothing is stored.
+
+## Tech stack
+
+- **Next.js 16** (App Router, Turbopack), React 19, Tailwind CSS v4, TypeScript
+- Client-side conversion with `pdf-lib` + `pdfjs-dist` for the three PDF-only tools
+- Server-side conversion:
+  - LibreOffice headless (`libreoffice-writer`, `libreoffice-calc`) for Office → PDF
+  - Python sidecars (`pdf2docx`, `pdfplumber`, `openpyxl`) for PDF → Office
+
+## Local development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The three client-side tools work out of the box.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The four server tools need **LibreOffice** (Office → PDF) and **Python 3** with
+`pdf2docx`, `pdfplumber`, `openpyxl` (PDF → Office):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pip install -r server/python/requirements.txt
+```
 
-## Learn More
+Optional overrides via environment variables:
 
-To learn more about Next.js, take a look at the following resources:
+| Variable        | Purpose                              |
+| --------------- | ------------------------------------ |
+| `SOFFICE_BIN`   | Path to the LibreOffice binary       |
+| `PYTHON_PATH`   | Path to the Python interpreter       |
+| `MAX_UPLOAD_MB` | Upload size limit (default `50`)     |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The app must run on a container with LibreOffice + Python (not serverless).
+The included `Dockerfile` bundles both, so the same image works on any
+Docker host.
 
-## Deploy on Vercel
+**Locally with Docker:**
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+docker compose up -d --build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Served at http://localhost:3000.
+
+### Railway (easiest)
+
+Railway auto-detects the `Dockerfile` — no config needed.
+
+1. Push this repo to GitHub/GitLab.
+2. In Railway: **New Project → Deploy from GitHub repo**.
+3. Railway injects `PORT` automatically and starts the container.
+4. Optional: add a public domain under **Settings → Networking**.
+
+### Render
+
+Two ways:
+
+- **Blueprint (recommended):** connect your GitHub/GitLab repo to Render and
+  choose **Blueprint** — it reads `render.yaml` and creates the service.
+- **Manual:** *New → Web Service* → connect repo → Environment *Docker*.
+  Render injects `PORT` automatically.
+
+### Fly.io
+
+```bash
+fly launch        # uses fly.toml + Dockerfile
+fly deploy
+fly open
+```
+
+Your app's URL is printed by `fly launch` (e.g. `https://wavepdf.fly.dev`).
+
+### Notes
+
+- All three platforms run the exact same image; a `PORT` env var is injected
+  and the app binds to `0.0.0.0` by default.
+- Optional env overrides: `SOFFICE_BIN`, `PYTHON_PATH`, `MAX_UPLOAD_MB`
+  (defaults work out of the box).
+- First build installs LibreOffice and takes a few minutes; subsequent
+  deploys are cached.
+
+## Checks
+
+```bash
+npm run lint      # eslint
+npx tsc --noEmit  # typecheck
+npm run build     # production build (standalone)
+```
